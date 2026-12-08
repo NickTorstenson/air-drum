@@ -6,7 +6,7 @@
 #define AUDIO_RST_PIN     GPIO_PIN_4
 #define AUDIO_RST_PORT    GPIOD
 
-extern osThreadId_t g_audio_tid;
+//extern osThreadId_t g_audio_tid;
 #define FLAG_DMA_HALF     (1U << 2)
 #define FLAG_DMA_FULL     (1U << 3)
 
@@ -122,11 +122,11 @@ void DMA1_Stream5_IRQHandler(void)
 void HAL_I2S_TxHalfCpltCallback(I2S_HandleTypeDef *hi2s)
 {
     (void)hi2s;
-    osThreadFlagsSet(g_audio_tid, FLAG_DMA_HALF);
+    //osThreadFlagsSet(g_audio_tid, FLAG_DMA_HALF);
 }
 
 void HAL_I2S_TxCpltCallback(I2S_HandleTypeDef *hi2s)
 {
     (void)hi2s;
-    osThreadFlagsSet(g_audio_tid, FLAG_DMA_FULL);
+    //osThreadFlagsSet(g_audio_tid, FLAG_DMA_FULL);
 }
