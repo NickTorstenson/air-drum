@@ -4,12 +4,6 @@
 #include "accel.h"
 #include "drums.h"
 
-#define LED_GREEN GPIO_PIN_12
-#define LED_ORANGE GPIO_PIN_13
-#define LED_RED GPIO_PIN_14
-#define LED_BLUE GPIO_PIN_15
-#define LED_PORT GPIOD
-
 // Thread flags
 #define FLAG_ACCEL_DRDY   (1U << 1)
 #define FLAG_DMA_HALF     (1U << 2)
@@ -36,6 +30,8 @@ int main(void)
 		}
 
     osKernelInitialize();
+		
+		g_led_timer = osTimerNew(LedOff_TimerCallback, osTimerOnce, NULL, NULL);
 
     const osThreadAttr_t sensor_attr = {
         .name       = "Sensor_Thread",

@@ -8,6 +8,13 @@
 #define FLAG_BTN_PRESS 0x01U
 #define FLAG_ACCEL_DDRY 0x01U
 
+// moved readable name defs here for better legibility
+#define LED_GREEN GPIO_PIN_12
+#define LED_ORANGE GPIO_PIN_13
+#define LED_RED GPIO_PIN_14
+#define LED_BLUE GPIO_PIN_15
+#define LED_PORT GPIOD
+
 typedef struct {
 		int16_t last_x;
 		int16_t last_y;
@@ -19,6 +26,10 @@ typedef struct {
 extern osThreadId_t tid_sensor;
 extern osThreadId_t tid_ui;
 extern volatile DrumStats_t g_stats;
+extern osTimerId_t g_led_timer;
+
+// prototype
+void LedOff_TimerCallback(void *arg);
 
 // Threads implemented in drums.c
 void Sensor_Thread(void *arg);
