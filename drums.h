@@ -21,15 +21,16 @@ typedef struct {
 		int16_t last_z;
 		uint32_t sensor_stack_rem;
 		uint32_t ui_stack_rem;
+		uint32_t dma_frames_processed;
+		uint32_t audio_stack_rem;
 } DrumStats_t;
 
 extern osThreadId_t tid_sensor;
 extern osThreadId_t tid_ui;
 extern volatile DrumStats_t g_stats;
-extern osTimerId_t g_led_timer;
+extern osThreadId_t tid_audio;
 
-// prototype
-void LedOff_TimerCallback(void *arg);
+void Audio_Thread(void *arg);
 
 // Threads implemented in drums.c
 void Sensor_Thread(void *arg);
