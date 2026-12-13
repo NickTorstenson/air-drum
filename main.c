@@ -46,6 +46,8 @@ int main(void)
 
     osKernelInitialize();
 		
+		g_hit_queue = osMessageQueueNew(8U, sizeof(uint8_t), NULL);
+		
     const osThreadAttr_t sensor_attr = {
         .name       = "Sensor_Thread",
         .stack_size = 1024U,

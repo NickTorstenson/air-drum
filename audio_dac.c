@@ -9,6 +9,8 @@ extern I2C_HandleTypeDef hi2c1;
 extern I2S_HandleTypeDef hi2s3;
 extern osThreadId_t tid_audio;
 
+const uint16_t gain_pct = 10U; // set gain % 0 = Off
+
 // Ping-pong buffer: 256 stereo samples total (128 frames per half)
 int16_t g_dma_audio_buf[AUDIO_BUF_SAMPLES];
 
@@ -46,22 +48,6 @@ void AudioDAC_Init(void)
     HAL_I2S_Transmit_DMA(&hi2s3, (uint16_t *)g_dma_audio_buf, AUDIO_BUF_SAMPLES);
 }		
 
-void AudioDAC_FillTestTone440Hz(int16_t *dst, uint32_t len){
-		volatile uint32_t phase = 0U;
-		// 22050 / 440Hz = 50 sample/cycle
-		for (uint32_t i = 0; i < len; i++) {
-				int16_t val;
-				if (phase < 25U) {
-						val = 3000;
-				} else {
-						val = -3000;
-				}
-				dst[i] = val;
-				dst[i + 1U] = val;
-				phase = (phase + 1U) % 50U;
-		}
-}
-
 void AudioDAC_FillHalfBuffer(int16_t *dst, const int16_t **sample_ptr, uint32_t *sample_len, uint32_t *sample_pos) {
 		for (uint32_t i = 0; i < HALF_BUF_SAMPLES; i += 2U) {
 				int16_t mono = 0;
@@ -70,8 +56,8 @@ void AudioDAC_FillHalfBuffer(int16_t *dst, const int16_t **sample_ptr, uint32_t 
 				} else {
 					*sample_ptr = NULL;
 				}
-				dst[i] = mono;
-				dst[i + 1U] = mono;
+				dst[i] = (int16_t)(((int32_t)mono * gain_pct) / 100);
+				dst[i + 1U] = (int16_t)(((int32_t)mono * gain_pct) / 100);
 		}
 }
 

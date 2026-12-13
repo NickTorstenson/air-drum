@@ -3,13 +3,16 @@
 #include "accel.h"
 #include "micros.h"
 #include "audio_dac.h"
+#include "drum_samples.h"
 
-#define STRIKE_THRESHOLD (-8000) // accel threshold for hit, subject to change
+#define STRIKE_THRESHOLD (-2000) // accel threshold for hit, subject to change
 #define REFRACTORY_US 80000U // debounce for the hit
 
 osThreadId_t tid_sensor;
 osThreadId_t tid_ui;
 osThreadId_t tid_audio;
+
+osMessageQueueId_t g_hit_queue;
 
 volatile DrumStats_t g_stats = {0};
 
@@ -25,17 +28,29 @@ void LED_HitOn(uint8_t drum_id) {
 }
 
 void Audio_Thread(void *arg){
-	(void)arg; 
-	for (;;){
-		uint32_t flags = osThreadFlagsWait(FLAG_DMA_HALF | FLAG_DMA_FULL, osFlagsWaitAny, osWaitForever);
-		
-		int16_t *dst;// = (flags & FLAG_DMA_HALF) ? &g_dma_audio_buf : &g_dma_audio_buf[HALF_BUF_SAMPLES];
-		if (flags & FLAG_DMA_HALF) {
-				dst = g_dma_audio_buf; // pointer issue??
-		} else {
-				dst = &g_dma_audio_buf[HALF_BUF_SAMPLES];
+		(void)arg;
+		const int16_t *cur_sample = NULL;
+		uint32_t cur_len = 0U;
+		uint32_t cur_pos = 0U;
+	
+		for (;;){
+			uint32_t flags = osThreadFlagsWait(FLAG_DMA_HALF | FLAG_DMA_FULL, osFlagsWaitAny, osWaitForever);
+			
+			uint8_t drum_id;
+			if (osMessageQueueGet(g_hit_queue, &drum_id, NULL, 0U) == osOK) {
+					if (drum_id < 3U) {
+							cur_sample = KIT0_SAMPLES[drum_id].data;
+							cur_len = KIT0_SAMPLES[drum_id].length;
+							cur_pos = 0U;
+					}
+			}
+			int16_t *dst;
+			if (flags & FLAG_DMA_HALF) {
+					dst = g_dma_audio_buf;
+			} else {
+					dst = &g_dma_audio_buf[HALF_BUF_SAMPLES];
 		}
-		AudioDAC_FillTestTone440Hz(dst, HALF_BUF_SAMPLES);
+		AudioDAC_FillHalfBuffer(dst, &cur_sample, &cur_len, &cur_pos);
 		
 		g_stats.dma_frames_processed++;
 		g_stats.audio_stack_rem = osThreadGetStackSpace(tid_audio);
@@ -69,6 +84,9 @@ void Sensor_Thread(void *arg) {
 			} else {
 					drum_id = 2U;
 			}
+			
+			osMessageQueuePut(g_hit_queue, &drum_id, 0U, 0U);
+			
 			LED_HitOn(drum_id);
 			led_active = 1U;
 		}

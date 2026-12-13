@@ -29,6 +29,8 @@ extern osThreadId_t tid_sensor;
 extern osThreadId_t tid_ui;
 extern volatile DrumStats_t g_stats;
 extern osThreadId_t tid_audio;
+extern osMessageQueueId_t g_hit_queue;
+
 
 void Audio_Thread(void *arg);
 
