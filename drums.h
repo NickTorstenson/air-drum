@@ -23,6 +23,7 @@ typedef struct {
 		uint32_t ui_stack_rem;
 		uint32_t dma_frames_processed;
 		uint32_t audio_stack_rem;
+		uint32_t us_audio_fill_max;
 } DrumStats_t;
 
 extern osThreadId_t tid_sensor;
@@ -30,7 +31,7 @@ extern osThreadId_t tid_ui;
 extern volatile DrumStats_t g_stats;
 extern osThreadId_t tid_audio;
 extern osMessageQueueId_t g_hit_queue;
-
+extern osMutexId_t g_kit_mutex;
 
 void Audio_Thread(void *arg);
 

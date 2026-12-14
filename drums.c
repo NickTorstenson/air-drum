@@ -11,10 +11,21 @@
 osThreadId_t tid_sensor;
 osThreadId_t tid_ui;
 osThreadId_t tid_audio;
+osMutexId_t g_kit_mutex;
 
 osMessageQueueId_t g_hit_queue;
 
+typedef struct {
+		uint8_t active_kit;
+		uint32_t total_hits;
+} DrumState_t;
+
 volatile DrumStats_t g_stats = {0};
+
+static DrumState_t g_state = {
+		.active_kit = 0U,
+		.total_hits = 0U,
+};
 
 void LED_HitOn(uint8_t drum_id) {
 		HAL_GPIO_WritePin(GPIOD, LED_GREEN | LED_ORANGE | LED_RED, GPIO_PIN_RESET);
@@ -36,11 +47,17 @@ void Audio_Thread(void *arg){
 		for (;;){
 			uint32_t flags = osThreadFlagsWait(FLAG_DMA_HALF | FLAG_DMA_FULL, osFlagsWaitAny, osWaitForever);
 			
+			uint32_t t0 = Micros_Now();
+			
 			uint8_t drum_id;
 			if (osMessageQueueGet(g_hit_queue, &drum_id, NULL, 0U) == osOK) {
+					osMutexAcquire(g_kit_mutex, osWaitForever);
+					uint8_t kit = g_state.active_kit;
+					osMutexRelease(g_kit_mutex);
+				
 					if (drum_id < 3U) {
-							cur_sample = KIT0_SAMPLES[drum_id].data;
-							cur_len = KIT0_SAMPLES[drum_id].length;
+							cur_sample = KIT_SAMPLES[kit][drum_id].data;
+							cur_len = KIT_SAMPLES[kit][drum_id].length;
 							cur_pos = 0U;
 					}
 			}
@@ -51,6 +68,11 @@ void Audio_Thread(void *arg){
 					dst = &g_dma_audio_buf[HALF_BUF_SAMPLES];
 		}
 		AudioDAC_FillHalfBuffer(dst, &cur_sample, &cur_len, &cur_pos);
+		
+		uint32_t elapsed_us = Micros_Since(t0);
+		if (elapsed_us > g_stats.us_audio_fill_max) {
+				g_stats.us_audio_fill_max = elapsed_us;
+		}
 		
 		g_stats.dma_frames_processed++;
 		g_stats.audio_stack_rem = osThreadGetStackSpace(tid_audio);
@@ -87,6 +109,11 @@ void Sensor_Thread(void *arg) {
 			
 			osMessageQueuePut(g_hit_queue, &drum_id, 0U, 0U);
 			
+			// same order
+			osMutexAcquire(g_kit_mutex, osWaitForever);
+			g_state.total_hits++;
+			osMutexRelease(g_kit_mutex);
+			
 			LED_HitOn(drum_id);
 			led_active = 1U;
 		}
@@ -106,7 +133,13 @@ void UI_Thread(void *arg)
     for (;;) {
         osThreadFlagsWait(FLAG_BTN_PRESS, osFlagsWaitAny, osWaitForever);
         osDelay(25U); // Debounce adjusted from 20 -> 25 as it wasnt working well
-        HAL_GPIO_TogglePin(GPIOD, GPIO_PIN_15);
+        
+				osMutexAcquire(g_kit_mutex, osWaitForever);
+				g_state.active_kit ^= 1U;
+				uint8_t kit = g_state.active_kit;
+				osMutexRelease(g_kit_mutex);
+				
+			HAL_GPIO_WritePin(GPIOD, LED_BLUE, kit ? GPIO_PIN_SET : GPIO_PIN_RESET); // kit0 BLUE LED OFF, kit1 BLUE LED ON
 				g_stats.ui_stack_rem = osThreadGetStackSpace(tid_ui);
     }
 }

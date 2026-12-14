@@ -63,6 +63,13 @@ int main(void)
 				.stack_size = 1024U,
 				.priority = osPriorityRealtime,
 		};
+		const osMutexAttr_t kit_mutex_attr = {
+				.name = "KitMutex",
+				.attr_bits = osMutexPrioInherit
+		};
+		
+		g_kit_mutex = osMutexNew(&kit_mutex_attr);
+		g_hit_queue = osMessageQueueNew(8U, sizeof(uint8_t), NULL);
 		
     tid_sensor = osThreadNew(Sensor_Thread, NULL, &sensor_attr);
     tid_ui = osThreadNew(UI_Thread, NULL, &ui_attr);
