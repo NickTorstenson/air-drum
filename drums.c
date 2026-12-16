@@ -99,9 +99,9 @@ void Sensor_Thread(void *arg) {
 			
 			// left: green, flat: orange, right: red; (HOLD WITH CABLE TOWARD YOURSELF)
 			uint8_t drum_id; 
-			if (x < -4000) {
+			if (x < -3000) {
 					drum_id = 0U;
-			} else if (x <= 4000) {
+			} else if (x <= 3000) {
 					drum_id = 1U;
 			} else {
 					drum_id = 2U;

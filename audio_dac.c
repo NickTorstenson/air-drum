@@ -9,7 +9,7 @@ extern I2C_HandleTypeDef hi2c1;
 extern I2S_HandleTypeDef hi2s3;
 extern osThreadId_t tid_audio;
 
-const uint16_t gain_pct = 10U; // set gain % 0 = Off
+const uint16_t gain_pct = 40U; // set gain % 0 = Off
 
 // Ping-pong buffer: 256 stereo samples total (128 frames per half)
 int16_t g_dma_audio_buf[AUDIO_BUF_SAMPLES];
